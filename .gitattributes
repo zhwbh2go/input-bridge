@@ -1,0 +1,7 @@
+* text=auto
+*.ico binary
+*.exe binary
+*.dll binary
+*.lib binary
+*.pdf binary
+*.zip binary

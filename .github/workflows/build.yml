@@ -1,0 +1,23 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1
+      - name: Self test
+        shell: pwsh
+        run: |
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:exe /optimize+ /codepage:65001 /out:dist\InputBridgeSelfTest.exe `
+            /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
+            tools\SelfTest.cs src\Protocol.cs src\Config.cs src\FileTransfer.cs src\ClipboardNative.cs
+          if ($LASTEXITCODE -ne 0) { throw 'selftest build failed' }
+          .\dist\InputBridgeSelfTest.exe
