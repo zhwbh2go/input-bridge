@@ -50,15 +50,6 @@ namespace InputBridge
                 return;
             }
             savedCursor = Cursor.Position;
-            Rectangle bounds = Screen.PrimaryScreen.Bounds;
-            const int margin = 80;
-            int minX = bounds.Left + margin;
-            int maxX = bounds.Right - 1 - margin;
-            int minY = bounds.Top + margin;
-            int maxY = bounds.Bottom - 1 - margin;
-            parkX = (maxX > minX) ? Math.Max(minX, Math.Min(maxX, savedCursor.X)) : bounds.Left + bounds.Width / 2;
-            parkY = (maxY > minY) ? Math.Max(minY, Math.Min(maxY, savedCursor.Y)) : bounds.Top + bounds.Height / 2;
-            Native.SetCursorPos(parkX, parkY);
 
             for (int i = 0; i < keysDown.Length; i++)
             {
@@ -247,36 +238,6 @@ namespace InputBridge
                         {
                             case Native.WM_MOUSEMOVE:
                                 {
-                                    if (unchecked(Environment.TickCount - remoteEnteredAt) < 120)
-                                    {
-                                        Native.SetCursorPos(parkX, parkY);
-                                        return (IntPtr)1;
-                                    }
-                                    int dx = m.pt.X - parkX;
-                                    int dy = m.pt.Y - parkY;
-                                    if (dx != 0 || dy != 0)
-                                    {
-                                        remoteX += dx * sensitivity;
-                                        remoteY += dy * sensitivity;
-                                        if (remoteX < 0)
-                                        {
-                                            remoteX = 0;
-                                        }
-                                        if (remoteY < 0)
-                                        {
-                                            remoteY = 0;
-                                        }
-                                        if (remoteX > screenW - 1)
-                                        {
-                                            remoteX = screenW - 1;
-                                        }
-                                        if (remoteY > screenH - 1)
-                                        {
-                                            remoteY = screenH - 1;
-                                        }
-                                        EnqueueMouseAbs();
-                                        Native.SetCursorPos(parkX, parkY);
-                                    }
                                     return (IntPtr)1;
                                 }
 
@@ -522,6 +483,79 @@ namespace InputBridge
                 default:
                     return "左";
             }
+        }
+
+        private void HandleRawInput(IntPtr lParam)
+        {
+            if (!remoteActive)
+            {
+                return;
+            }
+            try
+            {
+                uint headerSize = (uint)(IntPtr.Size == 8 ? 24 : 16);
+                uint size = 0;
+                Native.GetRawInputData(lParam, 0x10000003, IntPtr.Zero, ref size, headerSize);
+                if (size == 0 || size > 1024)
+                {
+                    return;
+                }
+                IntPtr buf = Marshal.AllocHGlobal((int)size);
+                try
+                {
+                    if (Native.GetRawInputData(lParam, 0x10000003, buf, ref size, headerSize) != size)
+                    {
+                        return;
+                    }
+                    byte[] data = new byte[size];
+                    Marshal.Copy(buf, data, 0, (int)size);
+                    int type = BitConverter.ToInt32(data, 0);
+                    if (type != 0 || size < headerSize + 24)
+                    {
+                        return;
+                    }
+                    int o = (int)headerSize;
+                    ushort flags = BitConverter.ToUInt16(data, o);
+                    if ((flags & 0x01) != 0)
+                    {
+                        return;
+                    }
+                    int dx = BitConverter.ToInt32(data, o + 12);
+                    int dy = BitConverter.ToInt32(data, o + 16);
+                    if (dx == 0 && dy == 0)
+                    {
+                        return;
+                    }
+                    if (unchecked(Environment.TickCount - remoteEnteredAt) < 120)
+                    {
+                        return;
+                    }
+                    remoteX += dx * sensitivity;
+                    remoteY += dy * sensitivity;
+                    if (remoteX < 0)
+                    {
+                        remoteX = 0;
+                    }
+                    if (remoteY < 0)
+                    {
+                        remoteY = 0;
+                    }
+                    if (remoteX > screenW - 1)
+                    {
+                        remoteX = screenW - 1;
+                    }
+                    if (remoteY > screenH - 1)
+                    {
+                        remoteY = screenH - 1;
+                    }
+                    EnqueueMouseAbs();
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(buf);
+                }
+            }
+            catch { }
         }
 
     }

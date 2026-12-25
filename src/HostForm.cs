@@ -80,8 +80,6 @@ namespace InputBridge
         private IntPtr msHook = IntPtr.Zero;
 
         private volatile bool remoteActive;
-        private int parkX;
-        private int parkY;
         private Point savedCursor;
         private readonly bool[] keysDown = new bool[256];
         private bool lSwallowed;
@@ -368,6 +366,7 @@ namespace InputBridge
             {
                 if (autoSwitch)
                 {
+                    edgeCooldownUntil = unchecked(Environment.TickCount + 1500);
                     edgeTimer.Start();
                 }
                 else
@@ -452,6 +451,20 @@ namespace InputBridge
             {
                 Log("Hook 安装失败: " + Marshal.GetLastWin32Error());
             }
+            try
+            {
+                Native.RAWINPUTDEVICE[] rid = new Native.RAWINPUTDEVICE[1];
+                rid[0].usUsagePage = 0x01;
+                rid[0].usUsage = 0x02;
+                rid[0].dwFlags = 0x00000100;
+                rid[0].hwndTarget = Handle;
+                bool rawOk = Native.RegisterRawInputDevices(rid, 1, (uint)Marshal.SizeOf(typeof(Native.RAWINPUTDEVICE)));
+                if (!rawOk)
+                {
+                    Log("RawInput 注册失败: " + Marshal.GetLastWin32Error());
+                }
+            }
+            catch { }
             if (!Native.RegisterHotKey(Handle, Native.HOTKEY_ID, Native.MOD_CONTROL | Native.MOD_ALT, Native.VK_F9))
             {
                 Log("热键 Ctrl+Alt+F9 注册失败（可能被占用），可用鼠标侧键或按钮切换");
@@ -528,6 +541,7 @@ namespace InputBridge
             edgeTimer.Tick += EdgeTimer_Tick;
             if (autoSwitch)
             {
+                edgeCooldownUntil = unchecked(Environment.TickCount + 1500);
                 edgeTimer.Start();
             }
 
@@ -599,6 +613,10 @@ namespace InputBridge
             if (m.Msg == 0x031D && clipboard != null)
             {
                 clipboard.OnLocalClipboardChanged();
+            }
+            if (m.Msg == 0x00FF)
+            {
+                HandleRawInput(m.LParam);
             }
             base.WndProc(ref m);
         }
