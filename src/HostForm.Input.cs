@@ -73,6 +73,7 @@ namespace InputBridge
                 remoteY = screenH / 2.0;
             }
             edgeCooldownUntil = unchecked(Environment.TickCount + 400);
+            remoteEnteredAt = Environment.TickCount;
 
             Enqueue(Proto.T_RELEASE_ALL, new byte[0]);
             EnqueueMouseAbs();
@@ -241,8 +242,18 @@ namespace InputBridge
                         {
                             case Native.WM_MOUSEMOVE:
                                 {
+                                    if (unchecked(Environment.TickCount - remoteEnteredAt) < 120)
+                                    {
+                                        Native.SetCursorPos(parkX, parkY);
+                                        return (IntPtr)1;
+                                    }
                                     int dx = m.pt.X - parkX;
                                     int dy = m.pt.Y - parkY;
+                                    if (dx > 100 || dx < -100 || dy > 100 || dy < -100)
+                                    {
+                                        Native.SetCursorPos(parkX, parkY);
+                                        return (IntPtr)1;
+                                    }
                                     if (dx != 0 || dy != 0)
                                     {
                                         remoteX += dx * sensitivity;

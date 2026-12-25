@@ -117,6 +117,7 @@ namespace InputBridge
         private double pendingRemoteY = -1;
         private bool hasPendingHostCursor;
         private Point pendingHostCursor;
+        private int remoteEnteredAt;
 
         public HostForm(HostConfig config, bool startMinimized)
         {
