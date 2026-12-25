@@ -51,8 +51,13 @@ namespace InputBridge
             }
             savedCursor = Cursor.Position;
             Rectangle bounds = Screen.PrimaryScreen.Bounds;
-            parkX = bounds.Left + bounds.Width / 2;
-            parkY = bounds.Top + bounds.Height / 2;
+            const int margin = 80;
+            int minX = bounds.Left + margin;
+            int maxX = bounds.Right - 1 - margin;
+            int minY = bounds.Top + margin;
+            int maxY = bounds.Bottom - 1 - margin;
+            parkX = (maxX > minX) ? Math.Max(minX, Math.Min(maxX, savedCursor.X)) : bounds.Left + bounds.Width / 2;
+            parkY = (maxY > minY) ? Math.Max(minY, Math.Min(maxY, savedCursor.Y)) : bounds.Top + bounds.Height / 2;
             Native.SetCursorPos(parkX, parkY);
 
             for (int i = 0; i < keysDown.Length; i++)
@@ -249,11 +254,6 @@ namespace InputBridge
                                     }
                                     int dx = m.pt.X - parkX;
                                     int dy = m.pt.Y - parkY;
-                                    if (dx > 100 || dx < -100 || dy > 100 || dy < -100)
-                                    {
-                                        Native.SetCursorPos(parkX, parkY);
-                                        return (IntPtr)1;
-                                    }
                                     if (dx != 0 || dy != 0)
                                     {
                                         remoteX += dx * sensitivity;
