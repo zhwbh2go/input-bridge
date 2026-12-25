@@ -120,6 +120,23 @@ namespace InputBridge
             hasPendingHostCursor = false;
             pendingRemoteX = -1;
             pendingRemoteY = -1;
+            Rectangle vb = SystemInformation.VirtualScreen;
+            if (target.X <= vb.Left)
+            {
+                target.X = vb.Left + 2;
+            }
+            else if (target.X >= vb.Right - 1)
+            {
+                target.X = vb.Right - 3;
+            }
+            if (target.Y <= vb.Top)
+            {
+                target.Y = vb.Top + 2;
+            }
+            else if (target.Y >= vb.Bottom - 1)
+            {
+                target.Y = vb.Bottom - 3;
+            }
             Native.SetCursorPos(target.X, target.Y);
             edgeCooldownUntil = unchecked(Environment.TickCount + 400);
             Log("已切回主机模式（" + reason + "）");
@@ -463,12 +480,12 @@ namespace InputBridge
                     int hy;
                     if (horiz)
                     {
-                        hx = (edgePosition == "left") ? vb.Left : vb.Right - 1;
+                        hx = (edgePosition == "left") ? vb.Left + 2 : vb.Right - 3;
                         hy = vb.Top + (int)Math.Round(remoteY * (vb.Height - 1) / Math.Max(1, screenH - 1));
                     }
                     else
                     {
-                        hy = (edgePosition == "top") ? vb.Top : vb.Bottom - 1;
+                        hy = (edgePosition == "top") ? vb.Top + 2 : vb.Bottom - 3;
                         hx = vb.Left + (int)Math.Round(remoteX * (vb.Width - 1) / Math.Max(1, screenW - 1));
                     }
                     pendingHostCursor = new Point(hx, hy);

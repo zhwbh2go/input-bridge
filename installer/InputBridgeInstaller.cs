@@ -273,7 +273,7 @@ namespace InputBridgeSetup
     internal static class InstallerEngine
     {
         private const string AppDisplayName = "InputBridge（键鼠桥）";
-        private const string AppVersion = "1.3.7";
+        private const string AppVersion = "1.3.8";
         private const string TaskName = "InputBridge Agent";
         private const string FirewallRuleName = "InputBridge Agent";
         private const string UninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\InputBridge";
