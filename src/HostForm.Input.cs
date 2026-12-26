@@ -50,6 +50,8 @@ namespace InputBridge
                 return;
             }
             savedCursor = Cursor.Position;
+            parkX = savedCursor.X;
+            parkY = savedCursor.Y;
 
             for (int i = 0; i < keysDown.Length; i++)
             {
@@ -238,6 +240,7 @@ namespace InputBridge
                         {
                             case Native.WM_MOUSEMOVE:
                                 {
+                                    Native.SetCursorPos(parkX, parkY);
                                     return (IntPtr)1;
                                 }
 

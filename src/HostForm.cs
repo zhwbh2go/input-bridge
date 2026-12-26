@@ -81,6 +81,8 @@ namespace InputBridge
 
         private volatile bool remoteActive;
         private Point savedCursor;
+        private int parkX;
+        private int parkY;
         private readonly bool[] keysDown = new bool[256];
         private bool lSwallowed;
         private double remoteX;
